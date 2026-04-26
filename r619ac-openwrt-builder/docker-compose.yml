@@ -1,0 +1,57 @@
+name: r619ac-openwrt-builder
+
+services:
+  builder:
+    image: r619ac-openwrt-builder:22.04
+    pull_policy: never
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+      # 关键：让 Dockerfile 里的 apt / git / wget 也能访问代理。
+      network: host
+
+      args:
+        HTTP_PROXY: "${HTTP_PROXY}"
+        HTTPS_PROXY: "${HTTPS_PROXY}"
+        http_proxy: "${HTTP_PROXY}"
+        https_proxy: "${HTTPS_PROXY}"
+        NO_PROXY: "${NO_PROXY}"
+        no_proxy: "${no_proxy}"
+
+    # 关键：容器运行时也直接使用宿主机网络。
+    # 代理地址从 .env 读取。
+    network_mode: host
+
+    environment:
+      TZ: "${TZ}"
+
+      HTTP_PROXY: "${HTTP_PROXY}"
+      HTTPS_PROXY: "${HTTPS_PROXY}"
+      http_proxy: "${HTTP_PROXY}"
+      https_proxy: "${HTTPS_PROXY}"
+      NO_PROXY: "${NO_PROXY}"
+      no_proxy: "${no_proxy}"
+
+      REPO_URL: "${REPO_URL}"
+      REPO_BRANCH: "${REPO_BRANCH}"
+
+      # 你的机器当前是 64M rootfs/UBI 布局，必须默认用这个
+      DEVICE_PROFILE: "${DEVICE_PROFILE}"
+
+      # 按你的电脑性能调整。8 比较稳。
+      JOBS: "${JOBS}"
+
+      # 需要额外固件包可以在这里加，空着也可以。
+      # 例子：EXTRA_PACKAGES: "nano htop tcpdump"
+      EXTRA_PACKAGES: "${EXTRA_PACKAGES}"
+
+    volumes:
+      - ./work:/work
+      - ./output:/output
+
+    working_dir: /work
+
+    stdin_open: true
+    tty: true
